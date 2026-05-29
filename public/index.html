@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Secure File Upload</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 50px; }
+        .upload-container { max-width: 400px; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        button { margin-top: 10px; padding: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="upload-container">
+    <h3>Upload Your Document</h3>
+    <input type="file" id="fileInput" /><br />
+    <button onclick="uploadFile()">Submit File</button>
+    <p id="status"></p>
+</div>
+
+<script>
+async function uploadFile() {
+    const fileInput = document.getElementById('fileInput');
+    const statusText = document.getElementById('status');
+    
+    if (fileInput.files.length === 0) {
+        statusText.innerText = "Please select a file first.";
+        return;
+    }
+
+    const file = fileInput.files[0];
+    statusText.innerText = "Preparing upload...";
+
+    try {
+        // 1. Fetch the temporary Signed URL from your backend server
+        // We pass the filename so the backend knows what to name it in the bucket
+        const response = await fetch(`/get-signed-url?filename=${encodeURIComponent(file.name)}`);
+        const data = await response.json();
+        const signedUrl = data.url;
+
+        statusText.innerText = "Uploading directly to cloud storage...";
+
+        // 2. Upload the file binary directly to Google Cloud Storage using PUT
+        const uploadResponse = await fetch(signedUrl, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/octet-stream'
+            },
+            body: file // The file binary itself
+        });
+
+        if (uploadResponse.ok) {
+            statusText.innerText = "✅ Upload complete! Thank you.";
+            statusText.style.color = "green";
+        } else {
+            statusText.innerText = "❌ Upload failed. Please try again.";
+            statusText.style.color = "red";
+        }
+
+    } catch (error) {
+        console.error(error);
+        statusText.innerText = "An error occurred during upload.";
+    }
+}
+</script>
+
+</body>
+</html>
